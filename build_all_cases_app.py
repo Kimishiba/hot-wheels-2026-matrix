@@ -1,11 +1,14 @@
 import re
 import json
 
-# 1. Load the comprehensive 2026 cases dataset with localized images
-with open("cases_2026_full.json", "r", encoding="utf-8") as f:
-    cases_dict = json.load(f)
+# 1. Load both 2025 and 2026 comprehensive cases datasets with localized images
+with open("cases_2025_full.json", "r", encoding="utf-8") as f:
+    cases_2025 = json.load(f)
 
-json_str = json.dumps(cases_dict)
+with open("cases_2026_full.json", "r", encoding="utf-8") as f:
+    cases_2026 = json.load(f)
+
+all_years_json_str = json.dumps({"2025": cases_2025, "2026": cases_2026})
 
 html_content = f'''<!DOCTYPE html>
 <html lang="en">
@@ -15,7 +18,7 @@ html_content = f'''<!DOCTYPE html>
   <meta name="theme-color" content="#ff5f1f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Hot Wheels 2026 Mainlines — Master Case Matrix (All Cases)</title>
+  <title>Hot Wheels 2025 &amp; 2026 Mainlines — Master Case Matrix (All Cases)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@700;800;900&family=Hanken+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
@@ -143,6 +146,39 @@ html_content = f'''<!DOCTYPE html>
       display: flex;
       align-items: center;
       gap: 6px;
+    }}
+
+    .year-switcher {{
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: #f1f5f9;
+      border: var(--border-thin);
+      padding: 2px;
+      box-shadow: 2px 2px 0px #000000;
+    }}
+
+    .year-pill {{
+      padding: 3px 7px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 800;
+      background: #ffffff;
+      border: 1.5px solid #000000;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.08s ease;
+      color: #000000;
+    }}
+
+    .year-pill:hover {{
+      background: #e2e8f0;
+    }}
+
+    .year-pill.active {{
+      background: var(--accent);
+      color: #ffffff;
+      box-shadow: 1.5px 1.5px 0px #000000;
     }}
 
     .case-pill {{
@@ -1040,7 +1076,10 @@ html_content = f'''<!DOCTYPE html>
       <div class="brand-group">
         <div class="brand-title">
           <span>HOT WHEELS</span>
-          <span style="color: var(--accent);">2026</span>
+        </div>
+        <div class="year-switcher" role="group" aria-label="Release Year">
+          <button class="year-pill" id="pill-year-2025" onclick="selectYear('2025')">2025</button>
+          <button class="year-pill active" id="pill-year-2026" onclick="selectYear('2026')">2026</button>
         </div>
       </div>
       
@@ -1159,8 +1198,10 @@ html_content = f'''<!DOCTYPE html>
   </div>
 
   <script>
-    const casesData = {json_str};
+    const allYearsData = {all_years_json_str};
     const caseLetters = ["A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N", "P", "Q"];
+    let currentYear = "2026";
+    let casesData = allYearsData[currentYear];
     let currentCaseLetter = "A";
     let currentCaseCars = [];
 
@@ -1175,10 +1216,29 @@ html_content = f'''<!DOCTYPE html>
       btn.className = "case-pill" + (letter === "A" ? " active" : "");
       btn.id = `pill-case-${{letter}}`;
       btn.textContent = letter;
-      btn.title = `Switch to 2026 Mix ${{letter}}`;
+      btn.title = `Switch to ${{currentYear}} Mix ${{letter}}`;
       btn.onclick = () => selectCase(letter);
       navEl.appendChild(btn);
     }});
+
+    function selectYear(year) {{
+      if (isAnimating || !allYearsData[year]) return;
+      if (document.getElementById("morph-backdrop").classList.contains("active")) {{
+        closeMorphCard();
+      }}
+      currentYear = year;
+      casesData = allYearsData[year];
+      document.querySelectorAll(".year-pill").forEach(p => p.classList.remove("active"));
+      const activeYPill = document.getElementById(`pill-year-${{year}}`);
+      if (activeYPill) activeYPill.classList.add("active");
+
+      caseLetters.forEach(letter => {{
+        const btn = document.getElementById(`pill-case-${{letter}}`);
+        if (btn) btn.title = `Switch to ${{year}} Mix ${{letter}}`;
+      }});
+      document.title = `Hot Wheels ${{year}} Mainlines — Master Case Matrix (All Cases)`;
+      selectCase(currentCaseLetter);
+    }}
 
     function selectCase(letter) {{
       if (isAnimating) return;
@@ -1208,7 +1268,7 @@ html_content = f'''<!DOCTYPE html>
       document.getElementById("stat-sth").innerHTML = `★ $TH: ${{cData.sth_name}}`;
       document.getElementById("stat-th").innerHTML = `♨ TH: ${{cData.th_name}}`;
       document.getElementById("stat-new").innerHTML = `★ ${{cData.new_count}} New`;
-      document.getElementById("mb-case-label").textContent = `2026 MIX ${{letter}} • 72-COUNT CASE ASSORTMENT`;
+      document.getElementById("mb-case-label").textContent = `${{currentYear}} MIX ${{letter}} • 72-COUNT CASE ASSORTMENT`;
 
       currentCaseCars = cData.cars;
       renderGrid(currentCaseCars);
@@ -1298,7 +1358,7 @@ html_content = f'''<!DOCTYPE html>
       document.getElementById("mb-img").src = carImg;
 
       // Clickable image link & sidebar button to Hot Wheels Fandom Wiki
-      const wikiTarget = car.wiki_url || "https://hotwheels.fandom.com/wiki/List_of_2026_Hot_Wheels";
+      const wikiTarget = car.wiki_url || `https://hotwheels.fandom.com/wiki/List_of_${{currentYear}}_Hot_Wheels`;
       document.getElementById("mb-link").href = wikiTarget;
       document.getElementById("mb-link-btn").href = wikiTarget;
 
@@ -1308,7 +1368,7 @@ html_content = f'''<!DOCTYPE html>
       }} else if (car.is_th) {{
         bBox.innerHTML = '<span class="pill th">♨ REGULAR TREASURE HUNT (TH)</span>';
       }} else if (car.is_new) {{
-        bBox.innerHTML = '<span class="pill new">★ NEW CASTING FOR 2026</span>';
+        bBox.innerHTML = `<span class="pill new">★ NEW CASTING FOR ${{currentYear}}</span>`;
       }} else if (car.is_recolor) {{
         bBox.innerHTML = '<span class="pill recolor">RECOLOR VARIATION</span>';
       }} else {{
