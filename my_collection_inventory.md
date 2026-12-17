@@ -1,6 +1,6 @@
 # Die-Cast Vehicle Collection Inventory: Hot Wheels & Matchbox
 
-**Total Identified Items:** 129 Vehicles across 7 Photos (75 Carded / In-Package + 54 Loose)
+**Total Identified Items:** 140 Vehicles across 8 Photos (86 Carded / In-Package + 54 Loose)
 
 ---
 
@@ -246,5 +246,24 @@
 | 129 | Hot Wheels | **Custom Painted DAVancenator** | Custom Build | Loose | User-custom painted DAVancenator casting finished in custom matte battle-grey tactical combat livery | Custom Paint |
 | 130 | Hot Wheels | **Custom Delivery / Box Hauler Truck** | HW Delivery | Loose | Red cab, dual blue vertical exhaust stacks, and silver cargo van body with retro mascot graphics | Vintage Hauler |
 | 131 | Hot Wheels | **Fast 4WD** | HW Track Stars / Rally | Loose | Miguel López designed rally hatchback (Rocket League) in matte black with roof scoop & white rear wing | Rally / 4WD |
+
+---
+
+## 8. Carded Mainline & Movie Haul — Set E (Photo 8)
+*11 newly added packaged vehicles (9 Hot Wheels + 2 Matchbox):*
+
+| # | Brand | Casting Name | Series | Details / Livery | Collector # |
+|---|---|---|---|---|---|
+| 132 | Hot Wheels | **Pedal Driver** | Rod Squad | 2026 Rod Squad (2/10): Metallic silver with purple-and-magenta pinstripe flames, purple steering wheel & magenta aerodisc wheels | #118/250 |
+| 133 | Hot Wheels | **'70 Dodge Power Wagon** | HW Dirt | 2025 HW Dirt (2/10): Lifted lime green & white off-road classic pickup with Mopar, Goodyear, #218 roundel & 'Dodge' door script | #056/250 |
+| 134 | Hot Wheels | **Custom Vanster** | Trophy Case | New for 2026 Q case (5/5): Metallic grey futuristic 4x4 custom van with red/blue/cyan stripes, #26 door plate & blue translucent windshield | #248/250 |
+| 135 | Matchbox | **Chevy Stock Car (#35)** | Matchbox: The Movie | 2026 Apple TV / Skydance movie tie-in (6/12): Gloss black NASCAR stock car with yellow #35 & Wentec racing sponsor graphics | #6/12 |
+| 136 | Hot Wheels | **Mercedes-Benz 500 E** | HW: '70s vs. '90s | 2025 (3/10): Porsche-built W124 V8 autobahn sleeper sedan in dark metallic emerald green with classic 5-spoke wheels | #052/250 |
+| 137 | Hot Wheels | **'94 Audi Avant RS2** | HW: '70s vs. '90s | 2025 (2/10): Porsche-engineered turbo performance wagon in dark metallic maroon/burgundy with clean silver 5-spoke wheels | #029/250 |
+| 138 | Matchbox | **2023 Nissan Ariya Pole to Pole EV** | MBX Mainline | Sunrise Copper bronze expedition EV with 'POLE TO POLE' mountain graphics, roof rack & off-road wheels | #65/125 |
+| 139 | Hot Wheels | **Mazda MX-5 Miata (Legends Tour 2025)** | HW Dream Garage | New for 2025 debut (2/5): Cyberpunk widebody 'Chimera' Legends Tour winner in gunmetal grey with neon lime nose & Japanese katakana graphics | #001/250 |
+| 140 | Hot Wheels | **Subaru BRZ** | HW J-Imports | 2025 (3/5): Metallic blue widebody drift coupe with white SUBARU #2 competition livery, front bash bar & white 10-spoke wheels | #048/250 |
+| 141 | Hot Wheels | **1988 Jeep Wagoneer** | HW Hot Trucks | 2025 (5/10): Lifted trail-rig SUV in metallic plum purple & satin black with pink/lime #88 BFGoodrich off-road graphics | #044/250 |
+| 142 | Hot Wheels | **'22 Ford Maverick Custom** | HW Modified | 2025 (1/5): Slammed street-truck in bright yellow with black chevron graphics, vintage 'Ford' script & dark bronze aero wheels | #049/250 |
 
 
