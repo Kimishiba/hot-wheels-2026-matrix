@@ -1,14 +1,74 @@
 import re
 import json
 
-# 1. Load both 2025 and 2026 comprehensive cases datasets with localized images
+# 1. Load 2025, 2026, 2027 cases datasets and owned_cars.json to flag collection status
 with open("cases_2025_full.json", "r", encoding="utf-8") as f:
     cases_2025 = json.load(f)
 
 with open("cases_2026_full.json", "r", encoding="utf-8") as f:
     cases_2026 = json.load(f)
 
-all_years_json_str = json.dumps({"2025": cases_2025, "2026": cases_2026})
+with open("cases_2027_full.json", "r", encoding="utf-8") as f:
+    cases_2027 = json.load(f)
+
+with open("owned_cars.json", "r", encoding="utf-8") as f:
+    owned_cars = json.load(f)
+
+
+def _norm_name(s):
+    s = s.lower()
+    s = re.sub(r"\([^)]*\)", "", s)
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
+owned_official_imgs = set()
+owned_by_year_col_name = {"2025": set(), "2026": set(), "2027": set()}
+
+for oc in owned_cars:
+    if oc.get("brand") != "Hot Wheels":
+        continue
+    off = oc.get("official_image", "")
+    if off:
+        owned_official_imgs.add(off)
+    col_m = re.search(r"#(\d+)/250", oc.get("col_num", ""))
+    if col_m:
+        col_str = col_m.group(1).zfill(3)
+        nn = _norm_name(oc["name"])
+        tags_str = " ".join(oc.get("tags", [])) + " " + oc.get("description", "")
+        if "2025" in tags_str:
+            owned_by_year_col_name["2025"].add((col_str, nn))
+        elif "2027" in tags_str:
+            owned_by_year_col_name["2027"].add((col_str, nn))
+        else:
+            owned_by_year_col_name["2026"].add((col_str, nn))
+
+
+def annotate_owned(cases_dict, year):
+    yr_lookup = owned_by_year_col_name.get(year, set())
+    for cdata in cases_dict.values():
+        owned_cnt = 0
+        for car in cdata["cars"]:
+            cn = _norm_name(car["name"])
+            is_variant = car.get("is_recolor") or "2nd Color" in car["name"] or "3rd Color" in car["name"] or "Zamac" in car["name"]
+            in_col = False
+            if car.get("local_img") and car["local_img"] in owned_official_imgs:
+                in_col = True
+            elif not is_variant:
+                if (car["col"], cn) in yr_lookup:
+                    in_col = True
+                elif any(col == car["col"] and (cn in on or on in cn) for col, on in yr_lookup):
+                    in_col = True
+            car["in_collection"] = in_col
+            if in_col:
+                owned_cnt += 1
+        cdata["owned_count"] = owned_cnt
+
+
+annotate_owned(cases_2025, "2025")
+annotate_owned(cases_2026, "2026")
+annotate_owned(cases_2027, "2027")
+
+all_years_json_str = json.dumps({"2027": cases_2027, "2026": cases_2026, "2025": cases_2025})
 
 html_content = f'''<!DOCTYPE html>
 <html lang="en">
@@ -18,7 +78,7 @@ html_content = f'''<!DOCTYPE html>
   <meta name="theme-color" content="#ff5f1f">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <title>Hot Wheels 2025 &amp; 2026 Mainlines — Master Case Matrix (All Cases)</title>
+  <title>Hot Wheels 2025–2027 Mainlines — Master Case Matrix</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@700;800;900&family=Hanken+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
@@ -148,37 +208,24 @@ html_content = f'''<!DOCTYPE html>
       gap: 6px;
     }}
 
-    .year-switcher {{
-      display: inline-flex;
-      align-items: center;
-      gap: 3px;
-      background: #f1f5f9;
-      border: var(--border-thin);
-      padding: 2px;
-      box-shadow: 2px 2px 0px #000000;
-    }}
-
-    .year-pill {{
-      padding: 3px 7px;
+    .year-select {{
+      padding: 4px 8px;
       font-family: 'JetBrains Mono', monospace;
-      font-size: 0.72rem;
+      font-size: 0.78rem;
       font-weight: 800;
-      background: #ffffff;
-      border: 1.5px solid #000000;
-      cursor: pointer;
-      user-select: none;
-      transition: all 0.08s ease;
-      color: #000000;
-    }}
-
-    .year-pill:hover {{
-      background: #e2e8f0;
-    }}
-
-    .year-pill.active {{
       background: var(--accent);
       color: #ffffff;
-      box-shadow: 1.5px 1.5px 0px #000000;
+      border: var(--border-thin);
+      box-shadow: 2px 2px 0px #000000;
+      border-radius: 0px;
+      cursor: pointer;
+      outline: none;
+    }}
+
+    .year-select option {{
+      background: #ffffff;
+      color: #000000;
+      font-weight: 800;
     }}
 
     .case-pill {{
@@ -225,6 +272,7 @@ html_content = f'''<!DOCTYPE html>
     .pill.th {{ background: #bbf7d0; }}
     .pill.new {{ background: #bae6fd; }}
     .pill.recolor {{ background: #e2e8f0; }}
+    .pill.owned {{ background: #10b981; color: #ffffff; }}
 
     .btn-action {{
       background: var(--accent);
@@ -399,6 +447,28 @@ html_content = f'''<!DOCTYPE html>
     .micro-badge.th {{ background: #4ade80; color: #000000; }}
     .micro-badge.new {{ background: var(--accent); color: #ffffff; }}
     .micro-badge.recolor {{ background: #e2e8f0; color: #000000; }}
+
+    .owned-badge {{
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      padding: 1px 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(0.45rem, 0.55vw, 0.52rem);
+      font-weight: 800;
+      background: #10b981;
+      color: #ffffff;
+      border: 1.5px solid #000000;
+      box-shadow: 1px 1px 0px #000000;
+      text-transform: uppercase;
+      z-index: 2;
+      white-space: nowrap;
+    }}
+
+    .car-card.is-owned {{
+      border-color: #065f46;
+      background: #ecfdf5;
+    }}
 
     /* CARD FOOTER */
     .card-info {{
@@ -1077,10 +1147,11 @@ html_content = f'''<!DOCTYPE html>
         <div class="brand-title">
           <span>HOT WHEELS</span>
         </div>
-        <div class="year-switcher" role="group" aria-label="Release Year">
-          <button class="year-pill" id="pill-year-2025" onclick="selectYear('2025')">2025</button>
-          <button class="year-pill active" id="pill-year-2026" onclick="selectYear('2026')">2026</button>
-        </div>
+        <select id="year-select" class="year-select" aria-label="Release Year" onchange="selectYear(this.value)">
+          <option value="2027">2027</option>
+          <option value="2026" selected>2026</option>
+          <option value="2025">2025</option>
+        </select>
       </div>
       
       <!-- MOBILE-ONLY ACTIONS -->
@@ -1100,6 +1171,7 @@ html_content = f'''<!DOCTYPE html>
     <div class="stats-pills-container">
       <div class="stats-pills" id="stats-pills">
         <div class="pill" id="stat-count">-- Models</div>
+        <div class="pill owned" id="stat-owned">✓ 0 Owned</div>
         <div class="pill sth" id="stat-sth">★ $TH</div>
         <div class="pill th" id="stat-th">♨ TH</div>
         <div class="pill new" id="stat-new">★ NEW</div>
@@ -1199,7 +1271,7 @@ html_content = f'''<!DOCTYPE html>
 
   <script>
     const allYearsData = {all_years_json_str};
-    const caseLetters = ["A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N", "P", "Q"];
+    const allCaseOrder = ["A", "B", "C", "D", "E", "F", "G", "H", "J", "K", "L", "M", "N", "P", "Q"];
     let currentYear = "2026";
     let casesData = allYearsData[currentYear];
     let currentCaseLetter = "A";
@@ -1209,17 +1281,24 @@ html_content = f'''<!DOCTYPE html>
     let activeCardEl = null;
     let isAnimating = false;
 
-    // Render Navigation Pills
     const navEl = document.getElementById("cases-nav");
-    caseLetters.forEach(letter => {{
-      const btn = document.createElement("button");
-      btn.className = "case-pill" + (letter === "A" ? " active" : "");
-      btn.id = `pill-case-${{letter}}`;
-      btn.textContent = letter;
-      btn.title = `Switch to ${{currentYear}} Mix ${{letter}}`;
-      btn.onclick = () => selectCase(letter);
-      navEl.appendChild(btn);
-    }});
+    function renderCaseNav() {{
+      navEl.innerHTML = "";
+      const available = allCaseOrder.filter(l => Boolean(casesData[l]));
+      if (!casesData[currentCaseLetter]) {{
+        currentCaseLetter = available[0] || "A";
+      }}
+      available.forEach(letter => {{
+        const btn = document.createElement("button");
+        btn.className = "case-pill" + (letter === currentCaseLetter ? " active" : "");
+        btn.id = `pill-case-${{letter}}`;
+        btn.textContent = letter;
+        btn.title = `Switch to ${{currentYear}} Mix ${{letter}}`;
+        btn.onclick = () => selectCase(letter);
+        navEl.appendChild(btn);
+      }});
+    }}
+    renderCaseNav();
 
     function selectYear(year) {{
       if (isAnimating || !allYearsData[year]) return;
@@ -1228,14 +1307,10 @@ html_content = f'''<!DOCTYPE html>
       }}
       currentYear = year;
       casesData = allYearsData[year];
-      document.querySelectorAll(".year-pill").forEach(p => p.classList.remove("active"));
-      const activeYPill = document.getElementById(`pill-year-${{year}}`);
-      if (activeYPill) activeYPill.classList.add("active");
+      const sel = document.getElementById("year-select");
+      if (sel && sel.value !== year) sel.value = year;
 
-      caseLetters.forEach(letter => {{
-        const btn = document.getElementById(`pill-case-${{letter}}`);
-        if (btn) btn.title = `Switch to ${{year}} Mix ${{letter}}`;
-      }});
+      renderCaseNav();
       document.title = `Hot Wheels ${{year}} Mainlines — Master Case Matrix (All Cases)`;
       selectCase(currentCaseLetter);
     }}
@@ -1265,6 +1340,8 @@ html_content = f'''<!DOCTYPE html>
 
       // Update header stats
       document.getElementById("stat-count").innerHTML = `<strong>${{cData.total_count}}</strong> Models`;
+      const statOwned = document.getElementById("stat-owned");
+      if (statOwned) statOwned.innerHTML = `✓ <strong>${{cData.owned_count || 0}}</strong> Owned`;
       document.getElementById("stat-sth").innerHTML = `★ $TH: ${{cData.sth_name}}`;
       document.getElementById("stat-th").innerHTML = `♨ TH: ${{cData.th_name}}`;
       document.getElementById("stat-new").innerHTML = `★ ${{cData.new_count}} New`;
@@ -1283,7 +1360,7 @@ html_content = f'''<!DOCTYPE html>
         wrap.className = "card-wrap";
 
         const card = document.createElement("div");
-        card.className = "car-card" + (car.is_sth ? " is-sth" : (car.is_th ? " is-th" : ""));
+        card.className = "car-card" + (car.is_sth ? " is-sth" : (car.is_th ? " is-th" : "")) + (car.in_collection ? " is-owned" : "");
         card.id = `card-${{index}}`;
 
         let badgeHtml = "";
@@ -1296,15 +1373,18 @@ html_content = f'''<!DOCTYPE html>
         }} else if (car.is_recolor) {{
           badgeHtml = '<span class="micro-badge recolor">2ND COLOR</span>';
         }}
+        const ownedHtml = car.in_collection ? '<span class="owned-badge">✓ OWNED</span>' : '';
 
-        const carImg = car.local_img || car.img;
+        const fallbackPlaceholder = `https://placehold.co/240x140/000/fff?text=${{encodeURIComponent(car.name)}}`;
+        const carImg = car.local_img || car.img || fallbackPlaceholder;
         card.innerHTML = `
           <div class="card-header">
             <span class="card-col">#${{car.col}}</span>
             <span class="card-toy">${{car.toy}}</span>
           </div>
           <div class="card-img-box">
-            <img src="${{carImg}}" alt="${{car.name}}" loading="lazy" onerror="if(this.src!=='${{car.img}}'){{this.src='${{car.img}}';}}else{{this.onerror=null;this.src='https://placehold.co/240x140/000/fff?text=${{encodeURIComponent(car.name)}}';}}">
+            <img src="${{carImg}}" alt="${{car.name}}" loading="lazy" onerror="if('${{car.img}}' && this.src!=='${{car.img}}'){{this.src='${{car.img}}';}}else{{this.onerror=null;this.src='${{fallbackPlaceholder}}';}}">
+            ${{ownedHtml}}
             ${{badgeHtml}}
           </div>
           <div class="card-info">
@@ -1335,17 +1415,17 @@ html_content = f'''<!DOCTYPE html>
       document.getElementById("mf-subnum").textContent = car.sub_num;
 
       const bBox = document.getElementById("mf-badge");
+      let fBadges = car.in_collection ? '<span class="owned-badge">✓ OWNED</span>' : '';
       if (car.is_sth) {{
-        bBox.innerHTML = '<span class="micro-badge sth">★ $TH</span>';
+        fBadges += '<span class="micro-badge sth">★ $TH</span>';
       }} else if (car.is_th) {{
-        bBox.innerHTML = '<span class="micro-badge th">♨ TH</span>';
+        fBadges += '<span class="micro-badge th">♨ TH</span>';
       }} else if (car.is_new) {{
-        bBox.innerHTML = '<span class="micro-badge new">★ NEW</span>';
+        fBadges += '<span class="micro-badge new">★ NEW</span>';
       }} else if (car.is_recolor) {{
-        bBox.innerHTML = '<span class="micro-badge recolor">2ND COLOR</span>';
-      }} else {{
-        bBox.innerHTML = '';
+        fBadges += '<span class="micro-badge recolor">2ND COLOR</span>';
       }}
+      bBox.innerHTML = fBadges;
     }}
 
     function updateBackFace(car) {{
@@ -1363,16 +1443,17 @@ html_content = f'''<!DOCTYPE html>
       document.getElementById("mb-link-btn").href = wikiTarget;
 
       const bBox = document.getElementById("mb-badge");
+      const ownedModalPill = car.in_collection ? '<span class="pill owned">✓ IN YOUR COLLECTION</span>' : '';
       if (car.is_sth) {{
-        bBox.innerHTML = '<span class="pill sth">★ SUPER TREASURE HUNT ($TH)</span>';
+        bBox.innerHTML = ownedModalPill + '<span class="pill sth">★ SUPER TREASURE HUNT ($TH)</span>';
       }} else if (car.is_th) {{
-        bBox.innerHTML = '<span class="pill th">♨ REGULAR TREASURE HUNT (TH)</span>';
+        bBox.innerHTML = ownedModalPill + '<span class="pill th">♨ REGULAR TREASURE HUNT (TH)</span>';
       }} else if (car.is_new) {{
-        bBox.innerHTML = `<span class="pill new">★ NEW CASTING FOR ${{currentYear}}</span>`;
+        bBox.innerHTML = ownedModalPill + `<span class="pill new">★ NEW CASTING FOR ${{currentYear}}</span>`;
       }} else if (car.is_recolor) {{
-        bBox.innerHTML = '<span class="pill recolor">RECOLOR VARIATION</span>';
+        bBox.innerHTML = ownedModalPill + '<span class="pill recolor">RECOLOR VARIATION</span>';
       }} else {{
-        bBox.innerHTML = '<span class="pill">STANDARD MAINLINE</span>';
+        bBox.innerHTML = ownedModalPill + '<span class="pill">STANDARD MAINLINE</span>';
       }}
     }}
 
